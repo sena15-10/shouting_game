@@ -1,5 +1,6 @@
 # player_bullet.rb
 require 'gosu'
+HIT_FONT = Gosu::Font.new(24)
 
 class Bullet 
   attr_accessor :power,:x, :y
@@ -139,14 +140,9 @@ class Laser
   end
 
   def remove
-    puts "   "
   end
   def hit?(enemy)
-    
-    if @width < 0
-      puts "レーザーは発射されていません"
-      return false 
-    end
+    return false if @width <= 0
     
     # レーザーの当たり判定領域を計算
     laser_left = @x
@@ -160,20 +156,37 @@ class Laser
     enemy_top = enemy.y - enemy.image_height / 2
     enemy_bottom = enemy.y + enemy.image_height / 2
     
-    # 衝突判定の結果をデバッグ出力
-    collision = !(laser_right < enemy_left || 
-    laser_left > enemy_right || 
-    laser_bottom < enemy_top || 
+    collision = !(laser_right < enemy_left ||
+    laser_left > enemy_right ||
+    laser_bottom < enemy_top ||
     laser_top > enemy_bottom)
-    
-    puts "レーザー座標: (#{laser_left},#{laser_top}) - (#{laser_right},#{laser_bottom})"
-    puts "敵の座標: (#{enemy_left},#{enemy_top}) - (#{enemy_right},#{enemy_bottom})"
-    puts "衝突判定結果: #{collision}"
-    
+
     collision
   end
 end
 
+class HitEffect
+  LIFETIME = 50
 
+  def initialize(x, y, damage)
+    @x = x.to_f
+    @y = y.to_f
+    @damage = damage
+    @timer = LIFETIME
+  end
 
+  def update
+    @y -= 1.5
+    @timer -= 1
+  end
 
+  def draw
+    alpha = (@timer.to_f / LIFETIME * 255).to_i
+    color = Gosu::Color.new(alpha, 255, 220, 0)
+    HIT_FONT.draw_text(@damage.to_s, @x, @y, 8, 1, 1, color)
+  end
+
+  def done?
+    @timer <= 0
+  end
+end

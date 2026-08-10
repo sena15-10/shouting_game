@@ -1,6 +1,4 @@
 require_relative 'enemy_bullet'
-DEBUG_FONT = Gosu::Font.new(40)
-MAX_HP = 5000 
 
 class Enemy
   attr_accessor :x, :y, :image, :hp
@@ -47,6 +45,10 @@ class Enemy
                   bullet_y < enemy_top)
 
     collision
+  end
+
+  def dead?
+    @hp <= 0
   end
 
   def off_screen?

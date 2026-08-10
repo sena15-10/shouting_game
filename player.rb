@@ -4,8 +4,9 @@ require_relative 'player_bullet'
 
 class Player
   attr_accessor :x, :y, :width, :height, :player_bullet, :hp, :gauge, :bullets
-  
+
   PLAYER_SPEED = 6
+  INVINCIBILITY_FRAMES = 60
 
   def initialize
     @player = Gosu::Image.new('img/starfighter.png')
@@ -31,10 +32,15 @@ class Player
     @gauge = 2000
     @max_gauge = 2000
     @charge_time = 0
+    @invincibility_timer = 0
   end
 
   def draw
-    @player.draw(@x, @y, 2)
+    if @invincibility_timer > 0 && (@invincibility_timer % 10 < 5)
+      # 点滅で無敵時間を表現
+    else
+      @player.draw(@x, @y, 2)
+    end
     @bullets.each(&:draw)
     @laser.draw
     draw_bars
@@ -72,6 +78,7 @@ class Player
     @laser.update
     recover_gauge
     laser_remove
+    @invincibility_timer -= 1 if @invincibility_timer > 0
   end
   
   def move
@@ -181,8 +188,10 @@ class Player
     end
   end
 
-  def damage(damage)
-    @hp -= damage
+  def damage(amount)
+    return if @invincibility_timer > 0
+    @hp -= amount
+    @invincibility_timer = INVINCIBILITY_FRAMES
   end
 
 
