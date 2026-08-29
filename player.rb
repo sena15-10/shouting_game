@@ -33,6 +33,7 @@ class Player
     @max_gauge = 2000
     @charge_time = 0
     @invincibility_timer = 0
+    @shot_sound = Gosu::Sample.new('sound/player_shot.wav')
   end
 
   def draw
@@ -104,14 +105,15 @@ class Player
       @charging = false
       @charge_bullet = nil
       @charge_time = 0
+      @shot_sound.play(0.7, 0.7)
     end
   end
 
   def handle_charging #チャージショットのコード
     if @charging
-      @charge_time = Gosu.milliseconds - @charge_start_time 
-      if ChargeBullet::MAX_CHARGE_TIME > @charge_time
-        @gauge -= ChargeBullet::USE_GAUGE 
+      @charge_time = Gosu.milliseconds - @charge_start_time
+      if ChargeBullet::MAX_CHARGE_TIME > @charge_time && @gauge > 0
+        @gauge -= ChargeBullet::USE_GAUGE
       end
       @charge_time = [@charge_time, ChargeBullet::MAX_CHARGE_TIME].min
       if @charge_bullet.nil?
@@ -123,6 +125,8 @@ class Player
         @charge_bullet.power = power
         @charge_bullet.y = @y + @player.height / 2
       end
+      # ゲージが尽きたら強制的にチャージを解除して発射する
+      release_charge if @gauge <= 0
     end
   end
 
@@ -141,12 +145,19 @@ class Player
       @laser.stop_firing
   end
 
+  def stop_all_attacks #ゲーム終了時に全ての攻撃を強制停止する
+    stop_laser
+    @charging = false
+    @charge_bullet = nil
+  end
+
   def attack #攻撃する処理
-    case @player_bullet 
+    case @player_bullet
       when :bullet
         if @gauge >= Bullet::USE_GAUGE
           @bullets << Bullet.new(@x + @player.width, @y + @player.height / 2)
           @gauge -= Bullet::USE_GAUGE
+          @shot_sound.play(0.6, 1.0)
         end
       when :charge_bullet
         if @gauge >= ChargeBullet::USE_GAUGE
@@ -156,11 +167,13 @@ class Player
         @bullets << @laser
         if @gauge >= Laser::USE_GAUGE
           @laser.start_firing
+          @shot_sound.play(0.5, 1.3)
         end
       when :missile
         if @gauge >= Missile::USE_GAUGE
           @bullets << Missile.new(self)
           @gauge -= Missile::USE_GAUGE
+          @shot_sound.play(0.6, 0.8)
         end
     end
   end
@@ -192,6 +205,7 @@ class Player
     return if @invincibility_timer > 0
     @hp -= amount
     @invincibility_timer = INVINCIBILITY_FRAMES
+    @shot_sound.play(0.8, 0.4)
   end
 
 

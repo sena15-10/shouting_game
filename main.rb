@@ -26,6 +26,7 @@ class GameWindow < Gosu::Window
     @result_text_color = Gosu::Color.new(255, 255, 255, 255)
     @score = 0
     @hit_effects = []
+    @defeat_sound = Gosu::Sample.new('sound/player_shot.wav')
   end
 
   def update
@@ -42,6 +43,8 @@ class GameWindow < Gosu::Window
     hit_judgment
     @spawn_enemies.each(&:update)
     @spawn_enemies.reject!(&:off_screen?)
+    newly_defeated = @spawn_enemies.select(&:dead?)
+    newly_defeated.each { @defeat_sound.play(0.9, 0.6) }
     @spawn_enemies.reject!(&:dead?)
     @hit_effects.each(&:update)
     @hit_effects.reject!(&:done?)
@@ -175,9 +178,11 @@ class GameWindow < Gosu::Window
     if @player.hp <= 0
       @game_state = :lose
       @result_text_scale = 0.0
+      @player.stop_all_attacks
     elsif @spawn_enemies.empty?
       @game_state = :win
       @result_text_scale = 0.0
+      @player.stop_all_attacks
     end
   end
 
